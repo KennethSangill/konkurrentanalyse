@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum AnalysisStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+enum DomainRole {
+  OWN
+  COMPETITOR
+}
+
+model AnalysisRun {
+  id              String          @id @default(cuid())
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  analysisName    String?
+  ownSite         String
+  competitorSites Json
+  crawlMode       String
+  marketContext   String?
+  targetCountry   String?
+  targetLanguage  String?
+  seedKeywords    Json?
+  status          AnalysisStatus  @default(PENDING)
+  errorMessage    String?
+  domainSnapshots DomainSnapshot[]
+  analysisResult  AnalysisResult?
+}
+
+model DomainSnapshot {
+  id              String       @id @default(cuid())
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  site            String
+  domain          String
+  role            DomainRole
+  crawlMode       String
+  aggregateData   Json
+  crawlMetadata   Json
+  analysisRunId   String
+  analysisRun     AnalysisRun  @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  pages           PageSnapshot[]
+}
+
+model PageSnapshot {
+  id                 String         @id @default(cuid())
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  url                String
+  pageType           String
+  title              String?
+  metaDescription    String?
+  bodySummary        String?
+  headings           Json
+  primaryCtas        Json
+  trustSignals       Json
+  keyTopics          Json
+  targetAudienceHints Json
+  offerHints         Json
+  toneHints          Json
+  internalLinks      Json
+  externalLinks      Json
+  structuralSignals  Json
+  crawlStatus        String
+  extractionStatus   String
+  errorMessage       String?
+  metadata           Json
+  domainSnapshotId   String
+  domainSnapshot     DomainSnapshot @relation(fields: [domainSnapshotId], references: [id], onDelete: Cascade)
+}
+
+model AnalysisResult {
+  id                   String      @id @default(cuid())
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  rawJson              Json
+  executiveSummary     String?
+  marketMessagingThemes Json
+  quickWins            Json
+  risks                Json
+  confidenceNotes      Json
+  analysisRunId        String      @unique
+  analysisRun          AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+}
+
